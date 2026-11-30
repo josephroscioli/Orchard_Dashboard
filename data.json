@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-10-24 12:31",
+  "lastUpdated": "2026-11-30 09:12",
   "lastUpdatedBy": "Rob",
   "inventoryData": [
     {
@@ -1419,6 +1419,19 @@
     }
   ],
   "logsData": [
+    {
+      "date": "2026-11-29",
+      "title": "Trunk painting",
+      "type": "Growth & Orchard Status",
+      "tags": [
+        "All Cultivars"
+      ],
+      "age": "all",
+      "body": "Painted the trunks again with IV organics white tree paint. Used an older, used can of it that had some left, and just added some water+surround to thicken it up. Still smelled strong. Then used most of a second new can. Painted all trees except those that were planted this past spring because those had long trunk tubes. Rained next morning and it looks like the paint stayed on.",
+      "photoPath": null,
+      "photoPaths": [],
+      "loggedBy": "Rob"
+    },
     {
       "date": "2026-10-24",
       "title": "Final harvest",

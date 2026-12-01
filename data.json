@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-11-30 09:13",
+  "lastUpdated": "2026-12-01 08:57",
   "lastUpdatedBy": "Rob",
   "inventoryData": [
     {
@@ -197,7 +197,7 @@
       "ageCat": "established",
       "yearPlanted": "2025",
       "ageAtPlanting": "1 yr",
-      "rootstock": "Semi-Std B.118",
+      "rootstock": "Semi-Std G.210",
       "lat": 42.595249,
       "lon": -71.337035,
       "bloomStart": "2026-05-15",
@@ -1420,6 +1420,19 @@
   ],
   "logsData": [
     {
+      "date": "2026-12-01",
+      "title": "Field Observation",
+      "type": "General Observation",
+      "tags": [
+        "Sundance"
+      ],
+      "age": "all",
+      "body": "Realized that the Sundance was mis-entered as being on B.118, but is really on on G.210. Updated master cultivar inventory.",
+      "photoPath": null,
+      "photoPaths": [],
+      "loggedBy": "Rob"
+    },
+    {
       "date": "2026-11-29",
       "title": "Trunk painting",
       "type": "Growth & Orchard Status",
@@ -1437,8 +1450,11 @@
       ],
       "age": "all",
       "body": "Painted the trunks again with IV organics white tree paint. Used an older, used can of it that had some left, and just added some water+surround to thicken it up. Still smelled strong. Then used most of a second new can. Painted all trees except those that were planted this past spring because those had long trunk tubes. Rained next morning and it looks like the paint stayed on.",
-      "photoPath": null,
-      "photoPaths": [],
+      "photoPath": "photos/1796133428604_718_IMG_8829.jpeg",
+      "photoPaths": [
+        "photos/1796133428604_718_IMG_8829.jpeg",
+        "photos/1796133428608_928_IMG_8830.jpeg"
+      ],
       "loggedBy": "Rob"
     },
     {

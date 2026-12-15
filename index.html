@@ -14,6 +14,99 @@
             padding: 0;
             line-height: 1.5;
         }
+
+        /* --- SPLASH SCREEN LOCK GATE --- */
+        #login-splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: #ffffff;
+            z-index: 99999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 24px;
+        }
+        .splash-title {
+            font-size: 26pt;
+            font-weight: 700;
+            color: #275824;
+            margin: 0 0 12px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            letter-spacing: -0.5px;
+        }
+        .splash-subtitle {
+            font-size: 13pt;
+            color: #546e7a;
+            max-width: 460px;
+            margin: 0 0 28px 0;
+            line-height: 1.45;
+        }
+        .splash-form-row {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+            max-width: 440px;
+            justify-content: center;
+        }
+        .splash-input {
+            flex: 1;
+            padding: 13px 16px;
+            font-size: 12pt;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            background-color: #f9fafb;
+            color: #1f2937;
+            outline: none;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+        .splash-input:focus {
+            border-color: #386e2c;
+            background-color: #ffffff;
+        }
+        .splash-input:disabled {
+            background-color: #e5e7eb;
+            cursor: not-allowed;
+        }
+        .splash-btn {
+            background-color: #386e2c;
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            padding: 13px 26px;
+            font-size: 12pt;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background-color 0.15s ease;
+        }
+        .splash-btn:hover:not(:disabled) {
+            background-color: #28521f;
+        }
+        .splash-btn:disabled {
+            background-color: #9ca3af;
+            cursor: not-allowed;
+        }
+        .splash-status-msg {
+            margin-top: 16px;
+            font-size: 10.5pt;
+            font-weight: 600;
+            color: #c53030;
+            min-height: 22px;
+        }
+
+        /* HIDE DASHBOARD UNTIL AUTHENTICATED */
+        #main-dashboard-wrapper {
+            display: none;
+        }
+
         header {
             background-color: #1b4332;
             color: white;
@@ -80,11 +173,11 @@
             z-index: 10;
         }
         .header-btn-login {
-            background-color: #d69e2e;
-            border-color: #f6e05e;
-            color: #1a202c;
+            background-color: #c53030;
+            border-color: #feb2b2;
+            color: white;
         }
-        .header-btn-login:hover { background-color: #b7791f; color: white; }
+        .header-btn-login:hover { background-color: #9b2c2c; }
         .header-user-status {
             font-size: 8.5pt;
             font-weight: 600;
@@ -555,6 +648,9 @@
             .menu-icon-btn { top: 10px; left: 10px; padding: 6px 10px; font-size: 9.5pt; }
             .header-auth-container { top: 10px; right: 10px; }
             .header-btn-login { padding: 6px 10px; font-size: 8.5pt; }
+            .splash-title { font-size: 20pt; }
+            .splash-subtitle { font-size: 11pt; }
+            .splash-form-row { flex-direction: column; }
         }
 
         .checkbox-grid {
@@ -689,591 +785,605 @@
 </head>
 <body>
 
-    <header>
-        <button class="menu-icon-btn" onclick="toggleSideMenu(true)" title="Open Menu">☰ Menu</button>
-        <h1>Roscioli Orchard Dashboard</h1>
-        <div class="header-auth-container">
-            <button class="header-btn header-btn-login" id="login-toggle-btn" onclick="handleAuthToggle()">🔒 Login</button>
-            <span class="header-user-status" id="active-user-header-status"></span>
+    <!-- FULL-SCREEN SPLASH LOCK SCREEN (SHOWN WHEN LOGGED OUT) -->
+    <div id="login-splash-screen">
+        <h1 class="splash-title">🔒 Private Dashboard</h1>
+        <p class="splash-subtitle">Please enter your PIN to authorize access and load orchard data.</p>
+        <div class="splash-form-row">
+            <input type="password" id="splash-pin-input" class="splash-input" placeholder="Enter Security PIN" onkeydown="if(event.key==='Enter') executeSplashLogin()">
+            <button id="splash-login-btn" class="splash-btn" onclick="executeSplashLogin()">Log In</button>
         </div>
-        <span class="sync-status" id="last-updated-display">Last Synced: Loading...</span>
-        <div class="header-actions">
-            <button class="header-btn header-btn-load" id="load-file-btn" onclick="fetchRepoData(true)">📥 Load Latest</button>
-            <button class="header-btn" id="save-file-btn" onclick="saveDashboardFile()">💾 Save &amp; Sync</button>
-        </div>
-    </header>
-
-    <!-- SLIDE-OUT LEFT MENU OVERLAY & DRAWER -->
-    <div class="side-drawer-overlay" id="menuOverlay" onclick="toggleSideMenu(false)"></div>
-    <div class="side-drawer" id="sideDrawer">
-        <div class="side-drawer-header">
-            <h3>Navigation Menu</h3>
-            <button class="btn-close-x" onclick="toggleSideMenu(false)">✕</button>
-        </div>
-        <ul class="side-menu-list">
-            <li class="side-menu-item active" data-tab-id="inventory" onclick="selectMenuOption('inventory')">📋 Inventory</li>
-            <li class="side-menu-item" data-tab-id="growth" onclick="selectMenuOption('growth')">📈 Metrics</li>
-            <li class="side-menu-item" data-tab-id="map" onclick="selectMenuOption('map')">🗺️ Map</li>
-            <li class="side-menu-item" data-tab-id="harvest" onclick="selectMenuOption('harvest')">🍎 Harvest</li>
-            <li class="side-menu-item" data-tab-id="harvest_timeline" onclick="selectMenuOption('harvest_timeline')">📅 Abundances &amp; Harvest Timeline</li>
-            <li class="side-menu-item" data-tab-id="logs" onclick="selectMenuOption('logs')">📝 Logs &amp; Observations</li>
-            <li class="side-menu-item" data-tab-id="schedules" onclick="selectMenuOption('schedules')">🛡️ Treatment Schedules</li>
-            <li class="side-menu-item" data-tab-id="tools" onclick="selectMenuOption('tools')">🔧 Tools</li>
-            <li class="side-menu-item util-item" data-tab-id="utilities" onclick="selectMenuOption('utilities')">⚙️ Utilities</li>
-        </ul>
+        <div id="splash-status-msg" class="splash-status-msg"></div>
     </div>
 
-    <!-- LIGHTBOX PHOTO MODAL -->
-    <div class="photo-modal-overlay" id="photoModalOverlay" onclick="closePhotoModal()">
-        <img src="" id="photoModalImg" class="photo-modal-img" alt="Full size photo view">
-    </div>
-
-    <div class="container">
-        <!-- TAB 1: MASTER INVENTORY (DEFAULT HOME TAB) -->
-        <div id="inventory" class="tab-content active">
-            <div class="section-header-container">
-                <h2>Master Tree Inventory</h2>
+    <!-- MAIN ORCHARD DASHBOARD (HIDDEN UNTIL LOGGED IN) -->
+    <div id="main-dashboard-wrapper">
+        <header>
+            <button class="menu-icon-btn" onclick="toggleSideMenu(true)" title="Open Menu">☰ Menu</button>
+            <h1>Roscioli Orchard Dashboard</h1>
+            <div class="header-auth-container">
+                <button class="header-btn header-btn-login" id="login-toggle-btn" onclick="handleAuthToggle()">🔓 Logout</button>
+                <span class="header-user-status" id="active-user-header-status"></span>
             </div>
-
-            <details class="collapsible-section" id="inventoryCollapse">
-                <summary>Add / Edit Master Cultivar</summary>
-                <div class="collapsible-content">
-                    <div class="controls-grid" id="inventoryFormGrid" style="background: #eef2f7; border: 1px dashed #2b6cb0;">
-                        <input type="hidden" id="editInventoryIndex" value="-1">
-                        <div class="control-group">
-                            <label for="invCultivar">Cultivar Name *</label>
-                            <input type="text" id="invCultivar" placeholder="e.g. Honeycrisp">
-                        </div>
-                        <div class="control-group">
-                            <label for="invAgeCat">Age Class *</label>
-                            <select id="invAgeCat">
-                                <option value="bearing">Mature / Bearing (4+ yrs)</option>
-                                <option value="established">Established (1-2 yrs)</option>
-                                <option value="new">Newly Planted (0 yrs)</option>
-                            </select>
-                        </div>
-                        <div class="control-group">
-                            <label for="invYearPlanted">Year Planted</label>
-                            <input type="text" id="invYearPlanted" placeholder="e.g. 2021">
-                        </div>
-                        <div class="control-group">
-                            <label for="invAgeAtPlanting">Age at Planting</label>
-                            <input type="text" id="invAgeAtPlanting" placeholder="e.g. 2 yrs / Whip">
-                        </div>
-                        <div class="control-group">
-                            <label for="invRootstock">Rootstock</label>
-                            <input type="text" id="invRootstock" placeholder="e.g. Dwarf G.11">
-                        </div>
-
-                        <div class="control-group">
-                            <label for="invLat">Latitude (Lat)</label>
-                            <input type="number" id="invLat" step="any" placeholder="e.g. 42.5952388">
-                        </div>
-                        <div class="control-group">
-                            <label for="invLon">Longitude (Lon)</label>
-                            <input type="number" id="invLon" step="any" placeholder="e.g. -71.33682947">
-                        </div>
-                        
-                        <div class="control-group control-group-span-2">
-                            <label>Est. Bloom Window Range</label>
-                            <div class="date-range-picker-container">
-                                <span class="date-range-sublabel">Start:</span>
-                                <input type="date" id="invBloomStart" title="Bloom Start Date">
-                                <span style="font-size: 9pt; color: #94a3b8; font-weight: bold;">→</span>
-                                <span class="date-range-sublabel">End:</span>
-                                <input type="date" id="invBloomEnd" title="Bloom End Date">
-                            </div>
-                        </div>
-
-                        <div class="control-group control-group-span-2">
-                            <label>Est. Ripening Window Range</label>
-                            <div class="date-range-picker-container">
-                                <span class="date-range-sublabel">Start:</span>
-                                <input type="date" id="invRipeningStart" title="Ripening Start Date">
-                                <span style="font-size: 9pt; color: #94a3b8; font-weight: bold;">→</span>
-                                <span class="date-range-sublabel">End:</span>
-                                <input type="date" id="invRipeningEnd" title="Ripening End Date">
-                            </div>
-                        </div>
-
-                        <div class="control-group">
-                            <label for="invLoad">Est. Load</label>
-                            <input type="text" id="invLoad" placeholder="e.g. 125-175">
-                        </div>
-                        <div class="control-group">
-                            <label for="invBags">Bags Hung</label>
-                            <input type="text" id="invBags" placeholder="e.g. 200">
-                        </div>
-                        <div class="control-group">
-                            <label for="invColor">Chart Line Color</label>
-                            <input type="color" id="invColor" value="#1b4332" style="height: 38px; padding: 2px;">
-                        </div>
-                        <div class="control-group" style="grid-column: 1 / -1;">
-                            <label for="invDirectives">Tactical Directives &amp; Action Items</label>
-                            <textarea id="invDirectives" rows="2" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; font-family: inherit; font-size: 9.5pt;" placeholder="Enter tactical directives for this variety..."></textarea>
-                        </div>
-                        <div class="control-group" style="justify-content: flex-end; flex-direction: row; align-items: flex-end; gap: 8px; grid-column: 1 / -1;">
-                            <button class="btn-action" id="saveInventoryBtn" onclick="saveInventoryRecord()" style="background-color: #2b6cb0;">Save Cultivar to Master Inventory</button>
-                            <button class="btn-action" id="cancelInventoryBtn" onclick="resetInventoryForm()" style="background-color: rgb(100, 116, 139); display: none;">Cancel Edit</button>
-                        </div>
-                    </div>
-                </div>
-            </details>
-
-            <div class="table-responsive" style="margin-top: 16px;">
-                <table id="orchardTable">
-                    <thead>
-                        <tr>
-                            <th style="width: 8%;">Cultivar</th>
-                            <th style="width: 5%;">Planted</th>
-                            <th style="width: 5%;">Age at Plant</th>
-                            <th style="width: 5%;">Height</th>
-                            <th style="width: 5%;">Fruit Dia.</th>
-                            <th style="width: 7%;">Rootstock</th>
-                            <th style="width: 11%;">GPS Coordinates</th>
-                            <th style="width: 7%;">Est. Bloom</th>
-                            <th style="width: 7%;">Est. Ripening</th>
-                            <th style="width: 5%;">Est. Load</th>
-                            <th style="width: 4%;">Act. Load</th>
-                            <th style="width: 4%;">Bags</th>
-                            <th style="width: 20%;">Tactical Directives &amp; Action Items</th>
-                            <th style="width: 7%; text-align: right;">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="inventoryTableBody"></tbody>
-                </table>
+            <span class="sync-status" id="last-updated-display">Last Synced: Loading...</span>
+            <div class="header-actions">
+                <button class="header-btn header-btn-load" id="load-file-btn" onclick="fetchRepoData(true)">📥 Load Latest</button>
+                <button class="header-btn" id="save-file-btn" onclick="saveDashboardFile()">💾 Save &amp; Sync</button>
             </div>
+        </header>
+
+        <!-- SLIDE-OUT LEFT MENU OVERLAY & DRAWER -->
+        <div class="side-drawer-overlay" id="menuOverlay" onclick="toggleSideMenu(false)"></div>
+        <div class="side-drawer" id="sideDrawer">
+            <div class="side-drawer-header">
+                <h3>Navigation Menu</h3>
+                <button class="btn-close-x" onclick="toggleSideMenu(false)">✕</button>
+            </div>
+            <ul class="side-menu-list">
+                <li class="side-menu-item active" data-tab-id="inventory" onclick="selectMenuOption('inventory')">📋 Inventory</li>
+                <li class="side-menu-item" data-tab-id="growth" onclick="selectMenuOption('growth')">📈 Metrics</li>
+                <li class="side-menu-item" data-tab-id="map" onclick="selectMenuOption('map')">🗺️ Map</li>
+                <li class="side-menu-item" data-tab-id="harvest" onclick="selectMenuOption('harvest')">🍎 Harvest</li>
+                <li class="side-menu-item" data-tab-id="harvest_timeline" onclick="selectMenuOption('harvest_timeline')">📅 Abundances &amp; Harvest Timeline</li>
+                <li class="side-menu-item" data-tab-id="logs" onclick="selectMenuOption('logs')">📝 Logs &amp; Observations</li>
+                <li class="side-menu-item" data-tab-id="schedules" onclick="selectMenuOption('schedules')">🛡️ Treatment Schedules</li>
+                <li class="side-menu-item" data-tab-id="tools" onclick="selectMenuOption('tools')">🔧 Tools</li>
+                <li class="side-menu-item util-item" data-tab-id="utilities" onclick="selectMenuOption('utilities')">⚙️ Utilities</li>
+            </ul>
         </div>
 
-        <div id="growth" class="tab-content">
-            <h2>Tree Metrics &amp; Time Series Tracking</h2>
+        <!-- LIGHTBOX PHOTO MODAL -->
+        <div class="photo-modal-overlay" id="photoModalOverlay" onclick="closePhotoModal()">
+            <img src="" id="photoModalImg" class="photo-modal-img" alt="Full size photo view">
+        </div>
 
-            <details class="collapsible-section" id="growthCollapse">
-                <summary>Metric Management &amp; Graph Builder</summary>
-                <div class="collapsible-content">
-                    <div class="controls-grid" style="background: #eef2f7; border: 1px dashed #2b6cb0;">
-                        <div class="control-group">
-                            <label for="newMetricName">Create New Metric</label>
-                            <input type="text" id="newMetricName" placeholder="e.g. Trunk Diameter">
-                        </div>
-                        <div class="control-group">
-                            <label for="newMetricUnit">Unit (e.g. in, cm, mm)</label>
-                            <input type="text" id="newMetricUnit" placeholder="e.g. inches">
-                        </div>
-                        <div class="control-group" style="justify-content: flex-end; align-items: flex-end;">
-                            <button class="btn-action" onclick="addNewMetricFromBuilder()" style="background-color: #2b6cb0;">Create Metric</button>
-                        </div>
-                        <div class="control-group" style="grid-column: 1 / -1; border-top: 1px dashed #cbd5e1; padding-top: 10px; margin-top: 4px;">
-                            <label for="existingMetricSelect">Graph an Existing Metric</label>
-                            <div style="display: flex; gap: 8px;">
-                                <select id="existingMetricSelect" style="flex: 1;"></select>
-                                <button class="btn-action" onclick="addGraphFromSelect()">Display Graph</button>
+        <div class="container">
+            <!-- TAB 1: MASTER INVENTORY (DEFAULT HOME TAB) -->
+            <div id="inventory" class="tab-content active">
+                <div class="section-header-container">
+                    <h2>Master Tree Inventory</h2>
+                </div>
+
+                <details class="collapsible-section" id="inventoryCollapse">
+                    <summary>Add / Edit Master Cultivar</summary>
+                    <div class="collapsible-content">
+                        <div class="controls-grid" id="inventoryFormGrid" style="background: #eef2f7; border: 1px dashed #2b6cb0;">
+                            <input type="hidden" id="editInventoryIndex" value="-1">
+                            <div class="control-group">
+                                <label for="invCultivar">Cultivar Name *</label>
+                                <input type="text" id="invCultivar" placeholder="e.g. Honeycrisp">
+                            </div>
+                            <div class="control-group">
+                                <label for="invAgeCat">Age Class *</label>
+                                <select id="invAgeCat">
+                                    <option value="bearing">Mature / Bearing (4+ yrs)</option>
+                                    <option value="established">Established (1-2 yrs)</option>
+                                    <option value="new">Newly Planted (0 yrs)</option>
+                                </select>
+                            </div>
+                            <div class="control-group">
+                                <label for="invYearPlanted">Year Planted</label>
+                                <input type="text" id="invYearPlanted" placeholder="e.g. 2021">
+                            </div>
+                            <div class="control-group">
+                                <label for="invAgeAtPlanting">Age at Planting</label>
+                                <input type="text" id="invAgeAtPlanting" placeholder="e.g. 2 yrs / Whip">
+                            </div>
+                            <div class="control-group">
+                                <label for="invRootstock">Rootstock</label>
+                                <input type="text" id="invRootstock" placeholder="e.g. Dwarf G.11">
+                            </div>
+
+                            <div class="control-group">
+                                <label for="invLat">Latitude (Lat)</label>
+                                <input type="number" id="invLat" step="any" placeholder="e.g. 42.5952388">
+                            </div>
+                            <div class="control-group">
+                                <label for="invLon">Longitude (Lon)</label>
+                                <input type="number" id="invLon" step="any" placeholder="e.g. -71.33682947">
+                            </div>
+                            
+                            <div class="control-group control-group-span-2">
+                                <label>Est. Bloom Window Range</label>
+                                <div class="date-range-picker-container">
+                                    <span class="date-range-sublabel">Start:</span>
+                                    <input type="date" id="invBloomStart" title="Bloom Start Date">
+                                    <span style="font-size: 9pt; color: #94a3b8; font-weight: bold;">→</span>
+                                    <span class="date-range-sublabel">End:</span>
+                                    <input type="date" id="invBloomEnd" title="Bloom End Date">
+                                </div>
+                            </div>
+
+                            <div class="control-group control-group-span-2">
+                                <label>Est. Ripening Window Range</label>
+                                <div class="date-range-picker-container">
+                                    <span class="date-range-sublabel">Start:</span>
+                                    <input type="date" id="invRipeningStart" title="Ripening Start Date">
+                                    <span style="font-size: 9pt; color: #94a3b8; font-weight: bold;">→</span>
+                                    <span class="date-range-sublabel">End:</span>
+                                    <input type="date" id="invRipeningEnd" title="Ripening End Date">
+                                </div>
+                            </div>
+
+                            <div class="control-group">
+                                <label for="invLoad">Est. Load</label>
+                                <input type="text" id="invLoad" placeholder="e.g. 125-175">
+                            </div>
+                            <div class="control-group">
+                                <label for="invBags">Bags Hung</label>
+                                <input type="text" id="invBags" placeholder="e.g. 200">
+                            </div>
+                            <div class="control-group">
+                                <label for="invColor">Chart Line Color</label>
+                                <input type="color" id="invColor" value="#1b4332" style="height: 38px; padding: 2px;">
+                            </div>
+                            <div class="control-group" style="grid-column: 1 / -1;">
+                                <label for="invDirectives">Tactical Directives &amp; Action Items</label>
+                                <textarea id="invDirectives" rows="2" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; font-family: inherit; font-size: 9.5pt;" placeholder="Enter tactical directives for this variety..."></textarea>
+                            </div>
+                            <div class="control-group" style="justify-content: flex-end; flex-direction: row; align-items: flex-end; gap: 8px; grid-column: 1 / -1;">
+                                <button class="btn-action" id="saveInventoryBtn" onclick="saveInventoryRecord()" style="background-color: #2b6cb0;">Save Cultivar to Master Inventory</button>
+                                <button class="btn-action" id="cancelInventoryBtn" onclick="resetInventoryForm()" style="background-color: rgb(100, 116, 139); display: none;">Cancel Edit</button>
                             </div>
                         </div>
                     </div>
-                </div>
-            </details>
+                </details>
 
-            <h3>Add / Edit Metric Observation</h3>
-            <div class="controls-grid" id="growthFormGrid">
-                <input type="hidden" id="editGrowthIndex" value="-1">
-                <div class="control-group">
-                    <label for="entryDate">Measurement Date</label>
-                    <input type="date" id="entryDate">
-                </div>
-                <div class="control-group">
-                    <label for="entryTree">Select Tree / Cultivar</label>
-                    <select id="entryTree"></select>
-                </div>
-                <div id="dynamicObservationInputs" style="display: contents;"></div>
-                <div class="control-group" style="justify-content: flex-end; flex-direction: row; align-items: flex-end; gap: 8px; grid-column: 1 / -1;">
-                    <button class="btn-action" id="saveGrowthBtn" onclick="addMeasurementRecord()">Log Measurement</button>
-                    <button class="btn-action" id="cancelGrowthBtn" onclick="resetGrowthForm()" style="background-color: rgb(100, 116, 139); display: none;">Cancel Edit</button>
+                <div class="table-responsive" style="margin-top: 16px;">
+                    <table id="orchardTable">
+                        <thead>
+                            <tr>
+                                <th style="width: 8%;">Cultivar</th>
+                                <th style="width: 5%;">Planted</th>
+                                <th style="width: 5%;">Age at Plant</th>
+                                <th style="width: 5%;">Height</th>
+                                <th style="width: 5%;">Fruit Dia.</th>
+                                <th style="width: 7%;">Rootstock</th>
+                                <th style="width: 11%;">GPS Coordinates</th>
+                                <th style="width: 7%;">Est. Bloom</th>
+                                <th style="width: 7%;">Est. Ripening</th>
+                                <th style="width: 5%;">Est. Load</th>
+                                <th style="width: 4%;">Act. Load</th>
+                                <th style="width: 4%;">Bags</th>
+                                <th style="width: 20%;">Tactical Directives &amp; Action Items</th>
+                                <th style="width: 7%; text-align: right;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventoryTableBody"></tbody>
+                    </table>
                 </div>
             </div>
 
-            <div id="activeGraphsContainer"></div>
+            <div id="growth" class="tab-content">
+                <h2>Tree Metrics &amp; Time Series Tracking</h2>
 
-            <h3>Recorded Growth Measurements History</h3>
-            <div class="filter-section" style="margin-bottom: 12px;">
-                <span class="filter-label">Filter Metrics by Cultivar:</span>
-                <select id="growthCultivarFilter" class="filter-select" onchange="renderGrowthTable()"></select>
-            </div>
-            <div class="table-responsive">
-                <table>
-                    <thead>
-                        <tr id="growthTableHeaderRow"></tr>
-                    </thead>
-                    <tbody id="growthTableBody"></tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- TREE MAP TAB CONTENT -->
-        <div id="map" class="tab-content">
-            <h2>Orchard Map</h2>
-            <div class="filter-section" style="margin-bottom: 16px;">
-                <span class="filter-label">Filter Map Markers:</span>
-                <select id="mapCultivarFilter" class="filter-select" onchange="renderMapMarkers()"></select>
-            </div>
-            <div id="mapContainer"></div>
-        </div>
-
-        <div id="harvest" class="tab-content">
-            <h2>Actual Harvest Logs</h2>
-
-            <h3>Add / Edit Harvest Log</h3>
-            <div class="controls-grid" id="harvestFormGrid" style="background: #eef2f7; border: 1px dashed #2b6cb0;">
-                <input type="hidden" id="editHarvestIndex" value="-1">
-                <div class="control-group">
-                    <label for="harvestDate">Harvest Date *</label>
-                    <input type="date" id="harvestDate">
-                </div>
-                <div class="control-group">
-                    <label for="harvestCultivar">Select Cultivar *</label>
-                    <select id="harvestCultivar"></select>
-                </div>
-                <div class="control-group">
-                    <label for="harvestQuantity">Quantity (# apples) *</label>
-                    <input type="number" id="harvestQuantity" min="0" placeholder="e.g. 25">
-                </div>
-                <div class="control-group" style="justify-content: flex-end; flex-direction: row; align-items: flex-end; gap: 8px; grid-column: 1 / -1;">
-                    <button class="btn-action" id="saveHarvestBtn" onclick="saveHarvestLog()" style="background-color: #2b6cb0;">Log Harvest</button>
-                    <button class="btn-action" id="cancelHarvestBtn" onclick="resetHarvestForm()" style="background-color: rgb(100, 116, 139); display: none;">Cancel Edit</button>
-                </div>
-            </div>
-
-            <!-- COLLAPSIBLE WEEKLY HARVEST CHART BY CULTIVAR -->
-            <details class="collapsible-section" id="weeklyHarvestChartCollapse" open>
-                <summary>📊 Weekly Harvest Yields by Cultivar</summary>
-                <div class="collapsible-content">
-                    <div class="plot-wrapper" id="weeklyHarvestPlotWrapper" style="height: 380px;">
-                        <canvas id="weeklyHarvestChartCanvas"></canvas>
+                <details class="collapsible-section" id="growthCollapse">
+                    <summary>Metric Management &amp; Graph Builder</summary>
+                    <div class="collapsible-content">
+                        <div class="controls-grid" style="background: #eef2f7; border: 1px dashed #2b6cb0;">
+                            <div class="control-group">
+                                <label for="newMetricName">Create New Metric</label>
+                                <input type="text" id="newMetricName" placeholder="e.g. Trunk Diameter">
+                            </div>
+                            <div class="control-group">
+                                <label for="newMetricUnit">Unit (e.g. in, cm, mm)</label>
+                                <input type="text" id="newMetricUnit" placeholder="e.g. inches">
+                            </div>
+                            <div class="control-group" style="justify-content: flex-end; align-items: flex-end;">
+                                <button class="btn-action" onclick="addNewMetricFromBuilder()" style="background-color: #2b6cb0;">Create Metric</button>
+                            </div>
+                            <div class="control-group" style="grid-column: 1 / -1; border-top: 1px dashed #cbd5e1; padding-top: 10px; margin-top: 4px;">
+                                <label for="existingMetricSelect">Graph an Existing Metric</label>
+                                <div style="display: flex; gap: 8px;">
+                                    <select id="existingMetricSelect" style="flex: 1;"></select>
+                                    <button class="btn-action" onclick="addGraphFromSelect()">Display Graph</button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                    <div class="graph-resize-handle" id="weeklyHarvestPlotWrapper_handle" title="Drag to resize graph height"></div>
+                </details>
+
+                <h3>Add / Edit Metric Observation</h3>
+                <div class="controls-grid" id="growthFormGrid">
+                    <input type="hidden" id="editGrowthIndex" value="-1">
+                    <div class="control-group">
+                        <label for="entryDate">Measurement Date</label>
+                        <input type="date" id="entryDate">
+                    </div>
+                    <div class="control-group">
+                        <label for="entryTree">Select Tree / Cultivar</label>
+                        <select id="entryTree"></select>
+                    </div>
+                    <div id="dynamicObservationInputs" style="display: contents;"></div>
+                    <div class="control-group" style="justify-content: flex-end; flex-direction: row; align-items: flex-end; gap: 8px; grid-column: 1 / -1;">
+                        <button class="btn-action" id="saveGrowthBtn" onclick="addMeasurementRecord()">Log Measurement</button>
+                        <button class="btn-action" id="cancelGrowthBtn" onclick="resetGrowthForm()" style="background-color: rgb(100, 116, 139); display: none;">Cancel Edit</button>
+                    </div>
                 </div>
-            </details>
 
-            <h3>Recorded Harvest Logs</h3>
-            <div class="filter-section" style="margin-bottom: 12px;">
-                <span class="filter-label">Filter Harvest Logs by Cultivar:</span>
-                <select id="harvestCultivarFilter" class="filter-select" onchange="renderHarvestLogs()"></select>
-            </div>
-            <div class="table-responsive">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Date</th>
-                            <th>Cultivar</th>
-                            <th>Quantity (# apples)</th>
-                            <th>Logged By</th>
-                            <th style="text-align: right;">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="harvestTableBody"></tbody>
-                </table>
-            </div>
-        </div>
+                <div id="activeGraphsContainer"></div>
 
-        <div id="harvest_timeline" class="tab-content">
-            <h2>Crop Abundances &amp; Unified Harvest Matrix</h2>
-
-            <h3>Verified Crop Abundance Spectrum</h3>
-            <div id="abundanceChart" class="chart-container"></div>
-
-            <h3>Edit Cultivar Abundance Values</h3>
-            <div class="table-responsive">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Cultivar</th>
-                            <th>Age Class</th>
-                            <th>Est. Ripening</th>
-                            <th>Est. Load / Yield</th>
-                            <th>Bags Hung</th>
-                        </tr>
-                    </thead>
-                    <tbody id="abundanceTableBody"></tbody>
-                </table>
+                <h3>Recorded Growth Measurements History</h3>
+                <div class="filter-section" style="margin-bottom: 12px;">
+                    <span class="filter-label">Filter Metrics by Cultivar:</span>
+                    <select id="growthCultivarFilter" class="filter-select" onchange="renderGrowthTable()"></select>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr id="growthTableHeaderRow"></tr>
+                        </thead>
+                        <tbody id="growthTableBody"></tbody>
+                    </table>
+                </div>
             </div>
 
-            <div id="abundanceBaselineSummary" style="margin-top: 16px; margin-bottom: 24px; font-size: 10pt; color: #4a5568; padding: 12px; background-color: #f1f5f9; border-radius: 6px;"></div>
+            <!-- TREE MAP TAB CONTENT -->
+            <div id="map" class="tab-content">
+                <h2>Orchard Map</h2>
+                <div class="filter-section" style="margin-bottom: 16px;">
+                    <span class="filter-label">Filter Map Markers:</span>
+                    <select id="mapCultivarFilter" class="filter-select" onchange="renderMapMarkers()"></select>
+                </div>
+                <div id="mapContainer"></div>
+            </div>
 
-            <h3>Harvest Matrix &amp; Load Projections</h3>
-            <div class="unified-timeline-box">
-                <div id="dynamicTimelineRowsContainer"></div>
+            <div id="harvest" class="tab-content">
+                <h2>Actual Harvest Logs</h2>
 
-                <div class="timeline-row-item" style="margin: 15px 0 0 0;">
-                    <div class="grid-side-label" style="font-size: 8.5pt; color:#64748b;">HARVEST CALENDAR</div>
-                    <div class="grid-main-content">
-                        <div class="shared-axis-line">
-                            <div class="axis-tick-label">Late Aug</div>
-                            <div class="axis-tick-label">Early Sept</div>
-                            <div class="axis-tick-label">Mid Sept</div>
-                            <div class="axis-tick-label">Late Sept</div>
-                            <div class="axis-tick-label">Early Oct</div>
-                            <div class="axis-tick-label">Mid Oct</div>
-                            <div class="axis-tick-label">Late Oct</div>
+                <h3>Add / Edit Harvest Log</h3>
+                <div class="controls-grid" id="harvestFormGrid" style="background: #eef2f7; border: 1px dashed #2b6cb0;">
+                    <input type="hidden" id="editHarvestIndex" value="-1">
+                    <div class="control-group">
+                        <label for="harvestDate">Harvest Date *</label>
+                        <input type="date" id="harvestDate">
+                    </div>
+                    <div class="control-group">
+                        <label for="harvestCultivar">Select Cultivar *</label>
+                        <select id="harvestCultivar"></select>
+                    </div>
+                    <div class="control-group">
+                        <label for="harvestQuantity">Quantity (# apples) *</label>
+                        <input type="number" id="harvestQuantity" min="0" placeholder="e.g. 25">
+                    </div>
+                    <div class="control-group" style="justify-content: flex-end; flex-direction: row; align-items: flex-end; gap: 8px; grid-column: 1 / -1;">
+                        <button class="btn-action" id="saveHarvestBtn" onclick="saveHarvestLog()" style="background-color: #2b6cb0;">Log Harvest</button>
+                        <button class="btn-action" id="cancelHarvestBtn" onclick="resetHarvestForm()" style="background-color: rgb(100, 116, 139); display: none;">Cancel Edit</button>
+                    </div>
+                </div>
+
+                <!-- COLLAPSIBLE WEEKLY HARVEST CHART BY CULTIVAR -->
+                <details class="collapsible-section" id="weeklyHarvestChartCollapse" open>
+                    <summary>📊 Weekly Harvest Yields by Cultivar</summary>
+                    <div class="collapsible-content">
+                        <div class="plot-wrapper" id="weeklyHarvestPlotWrapper" style="height: 380px;">
+                            <canvas id="weeklyHarvestChartCanvas"></canvas>
+                        </div>
+                        <div class="graph-resize-handle" id="weeklyHarvestPlotWrapper_handle" title="Drag to resize graph height"></div>
+                    </div>
+                </details>
+
+                <h3>Recorded Harvest Logs</h3>
+                <div class="filter-section" style="margin-bottom: 12px;">
+                    <span class="filter-label">Filter Harvest Logs by Cultivar:</span>
+                    <select id="harvestCultivarFilter" class="filter-select" onchange="renderHarvestLogs()"></select>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Cultivar</th>
+                                <th>Quantity (# apples)</th>
+                                <th>Logged By</th>
+                                <th style="text-align: right;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="harvestTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="harvest_timeline" class="tab-content">
+                <h2>Crop Abundances &amp; Unified Harvest Matrix</h2>
+
+                <h3>Verified Crop Abundance Spectrum</h3>
+                <div id="abundanceChart" class="chart-container"></div>
+
+                <h3>Edit Cultivar Abundance Values</h3>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Cultivar</th>
+                                <th>Age Class</th>
+                                <th>Est. Ripening</th>
+                                <th>Est. Load / Yield</th>
+                                <th>Bags Hung</th>
+                            </tr>
+                        </thead>
+                        <tbody id="abundanceTableBody"></tbody>
+                    </table>
+                </div>
+
+                <div id="abundanceBaselineSummary" style="margin-top: 16px; margin-bottom: 24px; font-size: 10pt; color: #4a5568; padding: 12px; background-color: #f1f5f9; border-radius: 6px;"></div>
+
+                <h3>Harvest Matrix &amp; Load Projections</h3>
+                <div class="unified-timeline-box">
+                    <div id="dynamicTimelineRowsContainer"></div>
+
+                    <div class="timeline-row-item" style="margin: 15px 0 0 0;">
+                        <div class="grid-side-label" style="font-size: 8.5pt; color:#64748b;">HARVEST CALENDAR</div>
+                        <div class="grid-main-content">
+                            <div class="shared-axis-line">
+                                <div class="axis-tick-label">Late Aug</div>
+                                <div class="axis-tick-label">Early Sept</div>
+                                <div class="axis-tick-label">Mid Sept</div>
+                                <div class="axis-tick-label">Late Sept</div>
+                                <div class="axis-tick-label">Early Oct</div>
+                                <div class="axis-tick-label">Mid Oct</div>
+                                <div class="axis-tick-label">Late Oct</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="timeline-row-item">
+                        <div class="grid-side-label" style="font-size: 8.5pt; color:#475569; align-self: flex-start; margin-top: 10px;">
+                            <strong>EST. WEEKLY APPLES</strong>
+                        </div>
+                        <div class="grid-main-content">
+                            <div class="inverted-volume-gantry" id="invertedVolumeGantry"></div>
                         </div>
                     </div>
                 </div>
+            </div>
 
-                <div class="timeline-row-item">
-                    <div class="grid-side-label" style="font-size: 8.5pt; color:#475569; align-self: flex-start; margin-top: 10px;">
-                        <strong>EST. WEEKLY APPLES</strong>
+            <div id="logs" class="tab-content">
+                <div class="filter-section" style="margin-bottom: 20px;">
+                    <span class="filter-label">Filter Logs by Cultivar Tag:</span>
+                    <select id="logCultivarFilter" class="filter-select" onchange="renderLogs()"></select>
+                    
+                    <span class="filter-label" style="margin-left: 12px;">Keyword Search:</span>
+                    <input type="text" id="logKeywordSearch" class="filter-input" placeholder="Search text, tags, etc..." oninput="renderLogs()" style="min-width: 200px;">
+                </div>
+
+                <h3>Add / Edit Field Log Entry</h3>
+                <div class="controls-grid" id="logFormGrid">
+                    <input type="hidden" id="editLogIndex" value="-1">
+                    <div class="control-group">
+                        <label for="newLogDate">Log Date / Period</label>
+                        <input type="text" id="newLogDate" placeholder="e.g. 2026-08-27 or Spring 2026">
                     </div>
-                    <div class="grid-main-content">
-                        <div class="inverted-volume-gantry" id="invertedVolumeGantry"></div>
+                    <div class="control-group">
+                        <label for="newLogTitle">Title / Summary (Optional)</label>
+                        <input type="text" id="newLogTitle" placeholder="e.g. Mid-August Inspection &amp; Soak (Optional)">
                     </div>
+                    <div class="control-group">
+                        <label for="newLogType">Type / Category</label>
+                        <select id="newLogType">
+                            <option value="Growth &amp; Orchard Status">Growth &amp; Orchard Status</option>
+                            <option value="Growth Metrics">Growth Metrics</option>
+                            <option value="Pest Management">Pest Management</option>
+                            <option value="Soil Management">Soil Management</option>
+                            <option value="Irrigation">Irrigation</option>
+                            <option value="Nutrition">Nutrition</option>
+                            <option value="Mature / Bearing">Mature / Bearing</option>
+                            <option value="General Observation">General Observation</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label for="newLogAge">Tree Age Classification</label>
+                        <select id="newLogAge">
+                            <option value="all">All Trees / Unspecified</option>
+                            <option value="bearing">Mature / Bearing (4+ yrs)</option>
+                            <option value="established">Established (1-2 yrs)</option>
+                            <option value="new">Newly Planted (0 yrs)</option>
+                        </select>
+                    </div>
+                    <div class="control-group control-group-span-2">
+                        <label>Cultivar Tags (Select one, multiple, or All)</label>
+                        <div class="checkbox-grid" id="logCultivarCheckboxes"></div>
+                    </div>
+                    <div class="control-group" style="grid-column: 1 / -1;">
+                        <label for="newLogBody">Log Details &amp; Observations *</label>
+                        <textarea id="newLogBody" rows="4" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; font-family: inherit; font-size: 9.5pt;" placeholder="Enter field log observations and operational findings..."></textarea>
+                    </div>
+                    <div class="control-group" style="grid-column: 1 / -1;">
+                        <label for="newLogPhotos">Attach Photos (Optional - Select multiple; staged locally until "Save &amp; Sync")</label>
+                        <input type="file" id="newLogPhotos" accept="image/*" multiple style="padding: 4px; background: white;">
+                        <div id="photoPreviewContainer" style="margin-top: 8px; display: none; flex-wrap: wrap; gap: 8px; align-items: center;"></div>
+                    </div>
+                    <div class="control-group" style="grid-column: 1 / -1; display: flex; gap: 8px; justify-content: flex-end;">
+                        <button class="btn-action" id="saveLogBtn" onclick="saveLogEntry()">Add Log Entry</button>
+                        <button class="btn-action" id="cancelLogBtn" onclick="resetLogForm()" style="background-color: #64748b; display: none;">Cancel Edit</button>
+                    </div>
+                </div>
+
+                <h3>Recorded Logs History</h3>
+                <div id="logsContainer"></div>
+            </div>
+
+            <div id="schedules" class="tab-content">
+                <h2>Upcoming Schedules &amp; Management Targets</h2>
+
+                <!-- ADD / EDIT SCHEDULE ENTRY FORM -->
+                <details class="collapsible-section" id="scheduleCollapse">
+                    <summary>Add / Edit Treatment Schedule Item</summary>
+                    <div class="collapsible-content">
+                        <div class="controls-grid" id="scheduleFormGrid" style="background: #eef2f7; border: 1px dashed #2b6cb0;">
+                            <input type="hidden" id="editScheduleIndex" value="-1">
+                            <div class="control-group">
+                                <label for="schedPhase">Phase Category *</label>
+                                <select id="schedPhase">
+                                    <option value="Phase 1: Dormant &amp; Delayed-Dormant Window (March 15 – April 15)">Phase 1: Dormant &amp; Delayed-Dormant (Mar 15 - Apr 15)</option>
+                                    <option value="Phase 2: Pre-Bloom &amp; Bloom Phase (April 20 – May 15)">Phase 2: Pre-Bloom &amp; Bloom Phase (Apr 20 - May 15)</option>
+                                    <option value="Phase 3: Petal Fall &amp; Curculio Inundation (May 16 – June 10)">Phase 3: Petal Fall &amp; Curculio Inundation (May 16 - Jun 10)</option>
+                                    <option value="Phase 4: Bagging Pass &amp; Biological Soil Armor (June 11 – July 10)">Phase 4: Bagging Pass &amp; Soil Armor (Jun 11 - Jul 10)</option>
+                                    <option value="Phase 5: Mid-to-Late Summer Protection &amp; Trapping (July 11 – August 31)">Phase 5: Mid-to-Late Summer Protection (Jul 11 - Aug 31)</option>
+                                    <option value="Phase 6: Post-Harvest &amp; Autumn Sanitation (October 15 – November 15)">Phase 6: Post-Harvest &amp; Autumn Sanitation (Oct 15 - Nov 15)</option>
+                                </select>
+                            </div>
+                            <div class="control-group">
+                                <label for="schedType">Treatment Type / Badge *</label>
+                                <select id="schedType">
+                                    <option value="Pest Defense">Pest Defense</option>
+                                    <option value="Soil Armor">Soil Armor</option>
+                                    <option value="Nutrition">Nutrition</option>
+                                    <option value="Irrigation">Irrigation</option>
+                                    <option value="Sanitation">Sanitation</option>
+                                </select>
+                            </div>
+                            
+                            <div class="control-group control-group-span-2">
+                                <label>Target Date Window Range</label>
+                                <div class="date-range-picker-container">
+                                    <span class="date-range-sublabel">Start:</span>
+                                    <input type="date" id="schedDateStart">
+                                    <span style="font-size: 9pt; color: #94a3b8; font-weight: bold;">→</span>
+                                    <span class="date-range-sublabel">End:</span>
+                                    <input type="date" id="schedDateEnd">
+                                </div>
+                            </div>
+
+                            <div class="control-group control-group-span-2">
+                                <label>Cultivar Tags (Select one, multiple, or All)</label>
+                                <div class="checkbox-grid" id="schedCultivarCheckboxes"></div>
+                            </div>
+
+                            <div class="control-group" style="grid-column: 1 / -1;">
+                                <label for="schedInstructions">Operational Instructions &amp; Strategy *</label>
+                                <textarea id="schedInstructions" rows="3" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; font-family: inherit; font-size: 9.5pt;" placeholder="Enter treatment instructions and operational strategy..."></textarea>
+                            </div>
+
+                            <div class="control-group" style="justify-content: flex-end; flex-direction: row; align-items: flex-end; gap: 8px; grid-column: 1 / -1;">
+                                <button class="btn-action" id="saveScheduleBtn" onclick="saveScheduleRecord()" style="background-color: #2b6cb0;">Add Treatment Schedule Item</button>
+                                <button class="btn-action" id="cancelScheduleBtn" onclick="resetScheduleForm()" style="background-color: rgb(100, 116, 139); display: none;">Cancel Edit</button>
+                            </div>
+                        </div>
+                    </div>
+                </details>
+
+                <!-- RENDERED SCHEDULE CARDS CONTAINER -->
+                <div id="schedulesContainer" style="margin-top: 24px;"></div>
+            </div>
+
+            <!-- TOOLS TAB CONTENT -->
+            <div id="tools" class="tab-content">
+                <h2>Orchard Tools &amp; Equipment Registry</h2>
+
+                <details class="collapsible-section" id="toolsCollapse">
+                    <summary>Add / Edit Tool Entry</summary>
+                    <div class="collapsible-content">
+                        <div class="controls-grid" id="toolFormGrid" style="background: #eef2f7; border: 1px dashed #2b6cb0;">
+                            <input type="hidden" id="editToolIndex" value="-1">
+                            <div class="control-group">
+                                <label for="toolName">Tool / Treatment Name *</label>
+                                <input type="text" id="toolName" placeholder="e.g. Surround WP, Backpack Sprayer, Broadfork">
+                            </div>
+                            <div class="control-group">
+                                <label for="toolType">Type *</label>
+                                <select id="toolType">
+                                    <option value="mechanical">Mechanical</option>
+                                    <option value="treatment">Treatment</option>
+                                </select>
+                            </div>
+                            <div class="control-group">
+                                <label for="toolArea">Application Area *</label>
+                                <select id="toolArea">
+                                    <option value="soil">Soil</option>
+                                    <option value="foliar">Foliar</option>
+                                    <option value="fruit">Fruit</option>
+                                </select>
+                            </div>
+                            <div class="control-group control-group-span-2" style="grid-column: 1 / -1;">
+                                <label>
+                                    Functional Details &amp; Target Tags
+                                    <button type="button" class="btn-action" style="background-color: #4a5568; padding: 2px 6px; font-size: 7.5pt;" onclick="promptAddCustomToolTag()">➕ Custom Tag</button>
+                                </label>
+                                <div class="checkbox-grid" id="toolTagsCheckboxes"></div>
+                            </div>
+                            <div class="control-group" style="grid-column: 1 / -1;">
+                                <label for="toolNote">Tool Notes &amp; Observations</label>
+                                <textarea id="toolNote" rows="2" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; font-family: inherit; font-size: 9.5pt;" placeholder="Enter application notes, dilution rates, maintenance schedules, or observations..."></textarea>
+                            </div>
+                            <div class="control-group" style="justify-content: flex-end; flex-direction: row; align-items: flex-end; gap: 8px; grid-column: 1 / -1;">
+                                <button class="btn-action" id="saveToolBtn" onclick="saveToolRecord()" style="background-color: #2b6cb0;">Save Tool Entry</button>
+                                <button class="btn-action" id="cancelToolBtn" onclick="resetToolForm()" style="background-color: rgb(100, 116, 139); display: none;">Cancel Edit</button>
+                            </div>
+                        </div>
+                    </div>
+                </details>
+
+                <h3>Registered Orchard Tools</h3>
+                <div class="filter-section" style="margin-bottom: 12px;">
+                    <span class="filter-label">Filter Tools by Type:</span>
+                    <select id="toolFilterType" class="filter-select" onchange="renderToolsTable()">
+                        <option value="all">All Types</option>
+                        <option value="mechanical">Mechanical</option>
+                        <option value="treatment">Treatment</option>
+                    </select>
+                    <span class="filter-label" style="margin-left: 12px;">Filter Area:</span>
+                    <select id="toolFilterArea" class="filter-select" onchange="renderToolsTable()">
+                        <option value="all">All Areas</option>
+                        <option value="soil">Soil</option>
+                        <option value="foliar">Foliar</option>
+                        <option value="fruit">Fruit</option>
+                    </select>
+                    <span class="filter-label" style="margin-left: 12px;">Filter Tag:</span>
+                    <select id="toolFilterTag" class="filter-select" onchange="renderToolsTable()"></select>
+
+                    <span class="filter-label" style="margin-left: 12px;">Keyword Search:</span>
+                    <input type="text" id="toolKeywordSearch" class="filter-input" placeholder="Search tools, tags, notes..." oninput="renderToolsTable()" style="min-width: 200px;">
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width: 18%;">Tool / Treatment Name</th>
+                                <th style="width: 10%;">Type</th>
+                                <th style="width: 10%;">Application Area</th>
+                                <th style="width: 22%;">Tags / Focus</th>
+                                <th style="width: 30%;">Notes / Details</th>
+                                <th style="width: 10%; text-align: right;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="toolsTableBody"></tbody>
+                    </table>
                 </div>
             </div>
         </div>
 
-        <div id="logs" class="tab-content">
-            <div class="filter-section" style="margin-bottom: 20px;">
-                <span class="filter-label">Filter Logs by Cultivar Tag:</span>
-                <select id="logCultivarFilter" class="filter-select" onchange="renderLogs()"></select>
+        <!-- UTILITIES & ARCHIVING MODAL -->
+        <div id="utilitiesModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 9999; align-items: center; justify-content: center;">
+            <div style="background: white; padding: 24px; border-radius: 8px; width: 90%; max-width: 600px; box-shadow: 0 4px 12px rgba(0,0,0,0.2);">
+                <h2 style="margin-top: 0; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; color: #1b4332;">⚙️ Dashboard Utilities &amp; Archiving</h2>
                 
-                <span class="filter-label" style="margin-left: 12px;">Keyword Search:</span>
-                <input type="text" id="logKeywordSearch" class="filter-input" placeholder="Search text, tags, etc..." oninput="renderLogs()" style="min-width: 200px;">
-            </div>
-
-            <h3>Add / Edit Field Log Entry</h3>
-            <div class="controls-grid" id="logFormGrid">
-                <input type="hidden" id="editLogIndex" value="-1">
-                <div class="control-group">
-                    <label for="newLogDate">Log Date / Period</label>
-                    <input type="text" id="newLogDate" placeholder="e.g. 2026-08-27 or Spring 2026">
+                <h3>1. Export &amp; Archive Options</h3>
+                <p style="font-size: 9.5pt; color: #4a5568; margin-top: -4px;">Export active dashboard datasets to structured file formats.</p>
+                <div style="display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;">
+                    <input type="text" id="archiveSeasonTag" placeholder="Optional tag (e.g. 2026)" style="flex: 1; min-width: 120px; padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 4px;">
+                    <button class="btn-action" style="background-color: #2f855a;" onclick="archiveCurrentSeason()">📦 Archive JSON</button>
+                    <button class="btn-action" style="background-color: #2b6cb0;" onclick="exportDashboardToXLSX()">📊 Export Full Dashboard (.xlsx)</button>
                 </div>
-                <div class="control-group">
-                    <label for="newLogTitle">Title / Summary (Optional)</label>
-                    <input type="text" id="newLogTitle" placeholder="e.g. Mid-August Inspection &amp; Soak (Optional)">
+                <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 16px 0;">
+
+                <h3>2. Load Historical Dataset</h3>
+                <p style="font-size: 9.5pt; color: #4a5568; margin-top: -4px;">Load a past season's data file into the dashboard to review historical records.</p>
+                <div style="display: flex; gap: 8px; margin-bottom: 16px; align-items: center;">
+                    <input type="file" id="importJsonFileInput" accept=".json" style="flex: 1; padding: 4px; border: 1px solid #cbd5e1; border-radius: 4px;">
+                    <button class="btn-action" style="background-color: #2b6cb0;" onclick="loadArchivedJsonFile()">📁 Load File</button>
                 </div>
-                <div class="control-group">
-                    <label for="newLogType">Type / Category</label>
-                    <select id="newLogType">
-                        <option value="Growth &amp; Orchard Status">Growth &amp; Orchard Status</option>
-                        <option value="Growth Metrics">Growth Metrics</option>
-                        <option value="Pest Management">Pest Management</option>
-                        <option value="Soil Management">Soil Management</option>
-                        <option value="Irrigation">Irrigation</option>
-                        <option value="Nutrition">Nutrition</option>
-                        <option value="Mature / Bearing">Mature / Bearing</option>
-                        <option value="General Observation">General Observation</option>
-                    </select>
+                <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 16px 0;">
+
+                <h3 style="color: #c53030;">3. Reset / Clear Active Data</h3>
+                <p style="font-size: 9.5pt; color: #4a5568; margin-top: -4px;">Clear active metric observations, harvest logs, field notes, and tool registries while resetting cultivar loads/bags to 0.</p>
+                <div style="margin-bottom: 20px;">
+                    <button class="btn-action" style="background-color: #c53030;" onclick="clearAllDashboardData()">🧹 Reset Active Season Data</button>
                 </div>
-                <div class="control-group">
-                    <label for="newLogAge">Tree Age Classification</label>
-                    <select id="newLogAge">
-                        <option value="all">All Trees / Unspecified</option>
-                        <option value="bearing">Mature / Bearing (4+ yrs)</option>
-                        <option value="established">Established (1-2 yrs)</option>
-                        <option value="new">Newly Planted (0 yrs)</option>
-                    </select>
+
+                <div style="display: flex; justify-content: flex-end;">
+                    <button class="btn-action" style="background-color: #64748b;" onclick="toggleUtilitiesModal(false)">Close</button>
                 </div>
-                <div class="control-group control-group-span-2">
-                    <label>Cultivar Tags (Select one, multiple, or All)</label>
-                    <div class="checkbox-grid" id="logCultivarCheckboxes"></div>
-                </div>
-                <div class="control-group" style="grid-column: 1 / -1;">
-                    <label for="newLogBody">Log Details &amp; Observations *</label>
-                    <textarea id="newLogBody" rows="4" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; font-family: inherit; font-size: 9.5pt;" placeholder="Enter field log observations and operational findings..."></textarea>
-                </div>
-                <div class="control-group" style="grid-column: 1 / -1;">
-                    <label for="newLogPhotos">Attach Photos (Optional - Select multiple; staged locally until "Save &amp; Sync")</label>
-                    <input type="file" id="newLogPhotos" accept="image/*" multiple style="padding: 4px; background: white;">
-                    <div id="photoPreviewContainer" style="margin-top: 8px; display: none; flex-wrap: wrap; gap: 8px; align-items: center;"></div>
-                </div>
-                <div class="control-group" style="grid-column: 1 / -1; display: flex; gap: 8px; justify-content: flex-end;">
-                    <button class="btn-action" id="saveLogBtn" onclick="saveLogEntry()">Add Log Entry</button>
-                    <button class="btn-action" id="cancelLogBtn" onclick="resetLogForm()" style="background-color: #64748b; display: none;">Cancel Edit</button>
-                </div>
-            </div>
-
-            <h3>Recorded Logs History</h3>
-            <div id="logsContainer"></div>
-        </div>
-
-        <div id="schedules" class="tab-content">
-            <h2>Upcoming Schedules &amp; Management Targets</h2>
-
-            <!-- ADD / EDIT SCHEDULE ENTRY FORM -->
-            <details class="collapsible-section" id="scheduleCollapse">
-                <summary>Add / Edit Treatment Schedule Item</summary>
-                <div class="collapsible-content">
-                    <div class="controls-grid" id="scheduleFormGrid" style="background: #eef2f7; border: 1px dashed #2b6cb0;">
-                        <input type="hidden" id="editScheduleIndex" value="-1">
-                        <div class="control-group">
-                            <label for="schedPhase">Phase Category *</label>
-                            <select id="schedPhase">
-                                <option value="Phase 1: Dormant &amp; Delayed-Dormant Window (March 15 – April 15)">Phase 1: Dormant &amp; Delayed-Dormant (Mar 15 - Apr 15)</option>
-                                <option value="Phase 2: Pre-Bloom &amp; Bloom Phase (April 20 – May 15)">Phase 2: Pre-Bloom &amp; Bloom Phase (Apr 20 - May 15)</option>
-                                <option value="Phase 3: Petal Fall &amp; Curculio Inundation (May 16 – June 10)">Phase 3: Petal Fall &amp; Curculio Inundation (May 16 - Jun 10)</option>
-                                <option value="Phase 4: Bagging Pass &amp; Biological Soil Armor (June 11 – July 10)">Phase 4: Bagging Pass &amp; Soil Armor (Jun 11 - Jul 10)</option>
-                                <option value="Phase 5: Mid-to-Late Summer Protection &amp; Trapping (July 11 – August 31)">Phase 5: Mid-to-Late Summer Protection (Jul 11 - Aug 31)</option>
-                                <option value="Phase 6: Post-Harvest &amp; Autumn Sanitation (October 15 – November 15)">Phase 6: Post-Harvest &amp; Autumn Sanitation (Oct 15 - Nov 15)</option>
-                            </select>
-                        </div>
-                        <div class="control-group">
-                            <label for="schedType">Treatment Type / Badge *</label>
-                            <select id="schedType">
-                                <option value="Pest Defense">Pest Defense</option>
-                                <option value="Soil Armor">Soil Armor</option>
-                                <option value="Nutrition">Nutrition</option>
-                                <option value="Irrigation">Irrigation</option>
-                                <option value="Sanitation">Sanitation</option>
-                            </select>
-                        </div>
-                        
-                        <div class="control-group control-group-span-2">
-                            <label>Target Date Window Range</label>
-                            <div class="date-range-picker-container">
-                                <span class="date-range-sublabel">Start:</span>
-                                <input type="date" id="schedDateStart">
-                                <span style="font-size: 9pt; color: #94a3b8; font-weight: bold;">→</span>
-                                <span class="date-range-sublabel">End:</span>
-                                <input type="date" id="schedDateEnd">
-                            </div>
-                        </div>
-
-                        <div class="control-group control-group-span-2">
-                            <label>Cultivar Tags (Select one, multiple, or All)</label>
-                            <div class="checkbox-grid" id="schedCultivarCheckboxes"></div>
-                        </div>
-
-                        <div class="control-group" style="grid-column: 1 / -1;">
-                            <label for="schedInstructions">Operational Instructions &amp; Strategy *</label>
-                            <textarea id="schedInstructions" rows="3" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; font-family: inherit; font-size: 9.5pt;" placeholder="Enter treatment instructions and operational strategy..."></textarea>
-                        </div>
-
-                        <div class="control-group" style="justify-content: flex-end; flex-direction: row; align-items: flex-end; gap: 8px; grid-column: 1 / -1;">
-                            <button class="btn-action" id="saveScheduleBtn" onclick="saveScheduleRecord()" style="background-color: #2b6cb0;">Add Treatment Schedule Item</button>
-                            <button class="btn-action" id="cancelScheduleBtn" onclick="resetScheduleForm()" style="background-color: rgb(100, 116, 139); display: none;">Cancel Edit</button>
-                        </div>
-                    </div>
-                </div>
-            </details>
-
-            <!-- RENDERED SCHEDULE CARDS CONTAINER -->
-            <div id="schedulesContainer" style="margin-top: 24px;"></div>
-        </div>
-
-        <!-- TOOLS TAB CONTENT -->
-        <div id="tools" class="tab-content">
-            <h2>Orchard Tools &amp; Equipment Registry</h2>
-
-            <details class="collapsible-section" id="toolsCollapse">
-                <summary>Add / Edit Tool Entry</summary>
-                <div class="collapsible-content">
-                    <div class="controls-grid" id="toolFormGrid" style="background: #eef2f7; border: 1px dashed #2b6cb0;">
-                        <input type="hidden" id="editToolIndex" value="-1">
-                        <div class="control-group">
-                            <label for="toolName">Tool / Treatment Name *</label>
-                            <input type="text" id="toolName" placeholder="e.g. Surround WP, Backpack Sprayer, Broadfork">
-                        </div>
-                        <div class="control-group">
-                            <label for="toolType">Type *</label>
-                            <select id="toolType">
-                                <option value="mechanical">Mechanical</option>
-                                <option value="treatment">Treatment</option>
-                            </select>
-                        </div>
-                        <div class="control-group">
-                            <label for="toolArea">Application Area *</label>
-                            <select id="toolArea">
-                                <option value="soil">Soil</option>
-                                <option value="foliar">Foliar</option>
-                                <option value="fruit">Fruit</option>
-                            </select>
-                        </div>
-                        <div class="control-group control-group-span-2" style="grid-column: 1 / -1;">
-                            <label>
-                                Functional Details &amp; Target Tags
-                                <button type="button" class="btn-action" style="background-color: #4a5568; padding: 2px 6px; font-size: 7.5pt;" onclick="promptAddCustomToolTag()">➕ Custom Tag</button>
-                            </label>
-                            <div class="checkbox-grid" id="toolTagsCheckboxes"></div>
-                        </div>
-                        <div class="control-group" style="grid-column: 1 / -1;">
-                            <label for="toolNote">Tool Notes &amp; Observations</label>
-                            <textarea id="toolNote" rows="2" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; font-family: inherit; font-size: 9.5pt;" placeholder="Enter application notes, dilution rates, maintenance schedules, or observations..."></textarea>
-                        </div>
-                        <div class="control-group" style="justify-content: flex-end; flex-direction: row; align-items: flex-end; gap: 8px; grid-column: 1 / -1;">
-                            <button class="btn-action" id="saveToolBtn" onclick="saveToolRecord()" style="background-color: #2b6cb0;">Save Tool Entry</button>
-                            <button class="btn-action" id="cancelToolBtn" onclick="resetToolForm()" style="background-color: rgb(100, 116, 139); display: none;">Cancel Edit</button>
-                        </div>
-                    </div>
-                </div>
-            </details>
-
-            <h3>Registered Orchard Tools</h3>
-            <div class="filter-section" style="margin-bottom: 12px;">
-                <span class="filter-label">Filter Tools by Type:</span>
-                <select id="toolFilterType" class="filter-select" onchange="renderToolsTable()">
-                    <option value="all">All Types</option>
-                    <option value="mechanical">Mechanical</option>
-                    <option value="treatment">Treatment</option>
-                </select>
-                <span class="filter-label" style="margin-left: 12px;">Filter Area:</span>
-                <select id="toolFilterArea" class="filter-select" onchange="renderToolsTable()">
-                    <option value="all">All Areas</option>
-                    <option value="soil">Soil</option>
-                    <option value="foliar">Foliar</option>
-                    <option value="fruit">Fruit</option>
-                </select>
-                <span class="filter-label" style="margin-left: 12px;">Filter Tag:</span>
-                <select id="toolFilterTag" class="filter-select" onchange="renderToolsTable()"></select>
-
-                <span class="filter-label" style="margin-left: 12px;">Keyword Search:</span>
-                <input type="text" id="toolKeywordSearch" class="filter-input" placeholder="Search tools, tags, notes..." oninput="renderToolsTable()" style="min-width: 200px;">
-            </div>
-            <div class="table-responsive">
-                <table>
-                    <thead>
-                        <tr>
-                            <th style="width: 18%;">Tool / Treatment Name</th>
-                            <th style="width: 10%;">Type</th>
-                            <th style="width: 10%;">Application Area</th>
-                            <th style="width: 22%;">Tags / Focus</th>
-                            <th style="width: 30%;">Notes / Details</th>
-                            <th style="width: 10%; text-align: right;">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="toolsTableBody"></tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-
-    <!-- UTILITIES & ARCHIVING MODAL -->
-    <div id="utilitiesModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 9999; align-items: center; justify-content: center;">
-        <div style="background: white; padding: 24px; border-radius: 8px; width: 90%; max-width: 600px; box-shadow: 0 4px 12px rgba(0,0,0,0.2);">
-            <h2 style="margin-top: 0; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; color: #1b4332;">⚙️ Dashboard Utilities &amp; Archiving</h2>
-            
-            <h3>1. Export &amp; Archive Options</h3>
-            <p style="font-size: 9.5pt; color: #4a5568; margin-top: -4px;">Export active dashboard datasets to structured file formats.</p>
-            <div style="display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;">
-                <input type="text" id="archiveSeasonTag" placeholder="Optional tag (e.g. 2026)" style="flex: 1; min-width: 120px; padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 4px;">
-                <button class="btn-action" style="background-color: #2f855a;" onclick="archiveCurrentSeason()">📦 Archive JSON</button>
-                <button class="btn-action" style="background-color: #2b6cb0;" onclick="exportDashboardToXLSX()">📊 Export Full Dashboard (.xlsx)</button>
-            </div>
-            <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 16px 0;">
-
-            <h3>2. Load Historical Dataset</h3>
-            <p style="font-size: 9.5pt; color: #4a5568; margin-top: -4px;">Load a past season's data file into the dashboard to review historical records.</p>
-            <div style="display: flex; gap: 8px; margin-bottom: 16px; align-items: center;">
-                <input type="file" id="importJsonFileInput" accept=".json" style="flex: 1; padding: 4px; border: 1px solid #cbd5e1; border-radius: 4px;">
-                <button class="btn-action" style="background-color: #2b6cb0;" onclick="loadArchivedJsonFile()">📁 Load File</button>
-            </div>
-            <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 16px 0;">
-
-            <h3 style="color: #c53030;">3. Reset / Clear Active Data</h3>
-            <p style="font-size: 9.5pt; color: #4a5568; margin-top: -4px;">Clear active metric observations, harvest logs, field notes, and tool registries while resetting cultivar loads/bags to 0.</p>
-            <div style="margin-bottom: 20px;">
-                <button class="btn-action" style="background-color: #c53030;" onclick="clearAllDashboardData()">🧹 Reset Active Season Data</button>
-            </div>
-
-            <div style="display: flex; justify-content: flex-end;">
-                <button class="btn-action" style="background-color: #64748b;" onclick="toggleUtilitiesModal(false)">Close</button>
             </div>
         </div>
     </div>
@@ -1281,6 +1391,9 @@
     <script>
     // BACKEND SYNC CONFIGURATION
     const WORKER_URL = "https://orchard-dashboard-sync.joseph-roscioli.workers.dev";
+    const MAX_LOGIN_ATTEMPTS = 5;
+    const LOCKOUT_DURATION_MS = 5 * 60 * 1000; // 5 minutes
+    let lockoutTimerInterval = null;
 
     // DEFAULT ORCHARD INVENTORY SEED DATA
     var defaultInventorySeed = [
@@ -1475,7 +1588,7 @@
         scheduleData: defaultScheduleSeed,
         toolsData: [],
         toolTags: [],
-        activeCustomToolTags: [], // Temporary tags created during tool creation
+        activeCustomToolTags: [],
         metricsRegistry: [],
         activeGraphKeys: [],
         growthData: [],
@@ -1483,9 +1596,7 @@
         logsData: []
     };
 
-    // ARRAY OF STAGED PHOTOS FOR CURRENT LOG FORM [{ filename, base64Data, dataUrl }]
     var stagedLogPhotos = [];
-
     var mapInstance = null;
     var mapMarkersLayerGroup = null;
     var graphScaleConfig = {};
@@ -1493,6 +1604,163 @@
     var currentUserPin = localStorage.getItem('orchard_user_pin') || '';
     var chartInstances = {};
     var weeklyHarvestChartInstance = null;
+
+    /* --- SPLASH SCREEN, LOCKOUT & AUTHENTICATION LOGIC --- */
+    function checkLockoutStatus() {
+        const lockoutUntil = parseInt(localStorage.getItem('orchard_lockout_until') || '0', 10);
+        const now = Date.now();
+        const inputEl = document.getElementById('splash-pin-input');
+        const btnEl = document.getElementById('splash-login-btn');
+        const msgEl = document.getElementById('splash-status-msg');
+
+        if (lockoutUntil > now) {
+            if (inputEl) inputEl.disabled = true;
+            if (btnEl) btnEl.disabled = true;
+
+            const updateCountdown = () => {
+                const remainingMs = lockoutUntil - Date.now();
+                if (remainingMs <= 0) {
+                    clearInterval(lockoutTimerInterval);
+                    localStorage.removeItem('orchard_lockout_until');
+                    localStorage.setItem('orchard_failed_attempts', '0');
+                    if (inputEl) { inputEl.disabled = false; inputEl.focus(); }
+                    if (btnEl) btnEl.disabled = false;
+                    if (msgEl) msgEl.innerText = '';
+                } else {
+                    const mins = Math.floor(remainingMs / 60000);
+                    const secs = Math.floor((remainingMs % 60000) / 1000);
+                    if (msgEl) {
+                        msgEl.innerText = `Too many failed attempts. Locked out for ${mins}:${String(secs).padStart(2, '0')}.`;
+                    }
+                }
+            };
+
+            updateCountdown();
+            if (lockoutTimerInterval) clearInterval(lockoutTimerInterval);
+            lockoutTimerInterval = setInterval(updateCountdown, 1000);
+            return true;
+        }
+        return false;
+    }
+
+    function showSplashScreen() {
+        document.getElementById('main-dashboard-wrapper').style.display = 'none';
+        document.getElementById('login-splash-screen').style.display = 'flex';
+        const inputEl = document.getElementById('splash-pin-input');
+        if (inputEl) {
+            inputEl.value = '';
+            if (!checkLockoutStatus()) {
+                inputEl.focus();
+            }
+        }
+    }
+
+    function unlockAndShowDashboard() {
+        document.getElementById('login-splash-screen').style.display = 'none';
+        document.getElementById('main-dashboard-wrapper').style.display = 'block';
+        updateAuthorDisplayUI();
+        fetchRepoData();
+    }
+
+    async function executeSplashLogin() {
+        if (checkLockoutStatus()) return;
+
+        const inputEl = document.getElementById('splash-pin-input');
+        const btnEl = document.getElementById('splash-login-btn');
+        const msgEl = document.getElementById('splash-status-msg');
+        const inputPin = inputEl ? inputEl.value.trim() : '';
+
+        if (!inputPin) return;
+
+        if (btnEl) { btnEl.disabled = true; btnEl.innerText = "Verifying..."; }
+        if (msgEl) msgEl.innerText = "";
+
+        try {
+            const res = await fetch(WORKER_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "X-Orchard-Auth": inputPin },
+                body: JSON.stringify({ action: "verify_pin" })
+            });
+            const resData = await res.json().catch(() => ({}));
+
+            if (!res.ok || resData.error) {
+                throw new Error(resData.error || "Invalid PIN.");
+            }
+
+            // Success: Clear failed attempts and unlock
+            localStorage.setItem('orchard_failed_attempts', '0');
+            localStorage.removeItem('orchard_lockout_until');
+
+            currentUserAuthor = resData.author || 'Operator';
+            currentUserPin = inputPin;
+            localStorage.setItem('orchard_active_author', currentUserAuthor);
+            localStorage.setItem('orchard_user_pin', currentUserPin);
+
+            unlockAndShowDashboard();
+        } catch (err) {
+            let attempts = parseInt(localStorage.getItem('orchard_failed_attempts') || '0', 10) + 1;
+            localStorage.setItem('orchard_failed_attempts', String(attempts));
+
+            if (inputEl) inputEl.value = '';
+
+            if (attempts >= MAX_LOGIN_ATTEMPTS) {
+                const lockUntil = Date.now() + LOCKOUT_DURATION_MS;
+                localStorage.setItem('orchard_lockout_until', String(lockUntil));
+                checkLockoutStatus();
+            } else {
+                const remaining = MAX_LOGIN_ATTEMPTS - attempts;
+                if (msgEl) {
+                    msgEl.innerText = `Incorrect PIN. ${remaining} attempt${remaining === 1 ? '' : 's'} remaining before 5-minute lockout.`;
+                }
+            }
+        } finally {
+            if (btnEl) {
+                btnEl.innerText = "Log In";
+                if (!checkLockoutStatus()) btnEl.disabled = false;
+            }
+        }
+    }
+
+    function handleAuthToggle() {
+        // Logout action: Wipe memory & storage, return to splash screen
+        currentUserAuthor = '';
+        currentUserPin = '';
+        localStorage.removeItem('orchard_active_author');
+        localStorage.removeItem('orchard_user_pin');
+        localStorage.removeItem('orchard_state_full');
+
+        state = {
+            lastUpdated: "Loading...",
+            lastUpdatedBy: "System",
+            inventoryData: [],
+            scheduleData: [],
+            toolsData: [],
+            toolTags: [],
+            activeCustomToolTags: [],
+            metricsRegistry: [],
+            activeGraphKeys: [],
+            growthData: [],
+            harvestLogsData: [],
+            logsData: []
+        };
+
+        document.getElementById('splash-status-msg').innerText = '';
+        showSplashScreen();
+    }
+
+    function updateAuthorDisplayUI() {
+        var statusEl = document.getElementById('active-user-header-status');
+        var toggleBtn = document.getElementById('login-toggle-btn');
+
+        if (currentUserAuthor) {
+            if (statusEl) statusEl.innerText = `${currentUserAuthor} logged in`;
+            if (toggleBtn) { toggleBtn.innerText = "🔓 Logout"; toggleBtn.style.backgroundColor = "#c53030"; }
+        } else {
+            if (statusEl) statusEl.innerText = "";
+        }
+    }
+
+    function getActiveAuthorName() { return currentUserAuthor || 'Rob'; }
 
     /* --- SIDE MENU CONTROLLER LOGIC --- */
     function toggleSideMenu(show) {
@@ -1515,7 +1783,6 @@
             return;
         }
 
-        // Highlight exclusively selected menu item using exact data-tab-id
         document.querySelectorAll('.side-menu-item').forEach(item => {
             if (item.getAttribute('data-tab-id') === targetId) {
                 item.classList.add('active');
@@ -1524,7 +1791,6 @@
             }
         });
 
-        // Switch visible section view
         switchTab(null, targetId);
     }
 
@@ -1569,9 +1835,10 @@
 
     // PRE-ACTION VERSION CHECK WITHOUT AUTO-OVERWRITING STATE
     async function verifyRemoteVersion() {
+        if (!currentUserPin) return false;
         try {
             var res = await fetch('./data.json?v=' + new Date().getTime());
-            if (!res.ok) return true; // Network error -> proceed locally
+            if (!res.ok) return true;
             
             var remoteData = await res.json();
             
@@ -1584,17 +1851,17 @@
                     `• Click Cancel to abort (you can click "📥 Load Latest" manually to pull remote changes).`
                 );
                 
-                return proceed; // True = user accepts proceeding locally; False = abort
+                return proceed;
             }
         } catch (err) {
             console.warn("Pre-check version fetch failed, allowing action:", err);
         }
-        return true; // Repo is older or equal -> proceed normally
+        return true;
     }
 
     function archiveCurrentSeason() {
         var tagInput = document.getElementById('archiveSeasonTag') ? document.getElementById('archiveSeasonTag').value.trim() : '';
-        var datePrefix = getTodayISO(); // Auto-names by YYYY-MM-DD
+        var datePrefix = getTodayISO();
         var fileName = tagInput ? `${datePrefix}_${tagInput}_orchard_data.json` : `${datePrefix}_orchard_data.json`;
         
         var dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state, null, 2));
@@ -1807,54 +2074,6 @@
         }
     }
 
-    function handleAuthToggle() {
-        if (currentUserAuthor || currentUserPin) {
-            currentUserAuthor = ''; currentUserPin = '';
-            localStorage.removeItem('orchard_active_author');
-            localStorage.removeItem('orchard_user_pin');
-            updateAuthorDisplayUI();
-        } else {
-            promptPinLogin();
-        }
-    }
-
-    function updateAuthorDisplayUI() {
-        var statusEl = document.getElementById('active-user-header-status');
-        var toggleBtn = document.getElementById('login-toggle-btn');
-
-        if (currentUserAuthor) {
-            if (statusEl) statusEl.innerText = `${currentUserAuthor} logged in`;
-            if (toggleBtn) { toggleBtn.innerText = "🔓 Logout"; toggleBtn.style.backgroundColor = "#c53030"; }
-        } else {
-            if (statusEl) statusEl.innerText = "";
-            if (toggleBtn) { toggleBtn.innerText = "🔒 Login"; toggleBtn.style.backgroundColor = "#d69e2e"; }
-        }
-    }
-
-    async function promptPinLogin() {
-        var inputPin = prompt("Enter Operator Security PIN:");
-        if (!inputPin) return;
-        try {
-            var res = await fetch(WORKER_URL, {
-                method: "POST",
-                headers: { "Content-Type": "application/json", "X-Orchard-Auth": inputPin.trim() },
-                body: JSON.stringify({ action: "verify_pin" })
-            });
-            var resData = await res.json().catch(() => ({}));
-            if (!res.ok || resData.error) throw new Error(resData.error || "Authentication failed.");
-            if (resData.author) {
-                currentUserAuthor = resData.author;
-                currentUserPin = inputPin;
-                localStorage.setItem('orchard_active_author', currentUserAuthor);
-                localStorage.setItem('orchard_user_pin', currentUserPin);
-                state.lastUpdatedBy = currentUserAuthor;
-                saveState();
-            }
-        } catch (err) { alert("Login Failed: " + err.message); }
-    }
-
-    function getActiveAuthorName() { return currentUserAuthor || 'Rob'; }
-
     function ensureToolDefaults() {
         if (!state.toolsData) state.toolsData = [];
         if (!state.activeCustomToolTags) state.activeCustomToolTags = [];
@@ -1870,6 +2089,9 @@
     }
 
     async function fetchRepoData(isManualTrigger = false) {
+        // BLOCK DATA DOWNLOAD UNLESS AUTHENTICATED
+        if (!currentUserPin) return;
+
         var loadBtn = document.getElementById('load-file-btn');
         if (loadBtn && isManualTrigger) { loadBtn.innerText = "⏳ Loading..."; loadBtn.disabled = true; }
         try {
@@ -1906,6 +2128,7 @@
     }
 
     function saveLocalState() {
+        if (!currentUserPin) return;
         try {
             localStorage.setItem('orchard_state_full', JSON.stringify(state));
         } catch (e) {
@@ -1916,6 +2139,7 @@
     }
 
     function loadLocalState() {
+        if (!currentUserPin) return;
         var stored = localStorage.getItem('orchard_state_full');
         if (stored) state = JSON.parse(stored);
         if (!state.scheduleData || state.scheduleData.length === 0) state.scheduleData = defaultScheduleSeed;
@@ -1925,6 +2149,7 @@
     }
 
     function saveState() {
+        if (!currentUserPin) return;
         ensureToolDefaults();
         cleanupUnusedMetrics();
         saveLocalState();
@@ -1963,17 +2188,25 @@
             })
         });
 
+        if (res.status === 401) {
+            handleAuthToggle();
+            throw new Error("Session unauthorized.");
+        }
+
         var resData = await res.json().catch(() => ({}));
         if (!res.ok || resData.error) throw new Error(resData.error || "Photo upload failed.");
         
-        return resData.photoPath; // Returns relative path e.g. "photos/123_name.jpg"
+        return resData.photoPath;
     }
 
     async function saveDashboardFile() {
+        if (!currentUserPin) {
+            showSplashScreen();
+            return;
+        }
         if (!(await verifyRemoteVersion())) return;
 
         var btn = document.getElementById('save-file-btn');
-        if (!currentUserPin) { await promptPinLogin(); if (!currentUserPin) return; }
         if (!btn || btn.disabled) return;
 
         try {
@@ -1993,7 +2226,6 @@
                             if (!log.photoPaths.includes(uploadedPath)) {
                                 log.photoPaths.push(uploadedPath);
                             }
-                            // Keep dataUrl on photoObj so local browser can render immediately while Pages builds
                             delete photoObj.base64Data;
                         }
                     }
@@ -2017,6 +2249,11 @@
                 headers: { "Content-Type": "application/json", "X-Orchard-Auth": String(currentUserPin).trim() },
                 body: JSON.stringify({ data: cleanState })
             });
+
+            if (res.status === 401) {
+                handleAuthToggle();
+                throw new Error("Session unauthorized.");
+            }
 
             var resData = await res.json().catch(() => ({}));
             if (!res.ok || resData.error) throw new Error(resData.error || `HTTP ${res.status}`);
@@ -2898,8 +3135,8 @@
     function getStartOfWeekISO(dateStr) {
         var dt = new Date(dateStr + 'T00:00:00');
         if (isNaN(dt.getTime())) return dateStr;
-        var day = dt.getDay(); // 0 (Sun) - 6 (Sat)
-        var diff = dt.getDate() - day + (day === 0 ? -6 : 1); // Monday start
+        var day = dt.getDay();
+        var diff = dt.getDate() - day + (day === 0 ? -6 : 1);
         var monday = new Date(dt.setDate(diff));
         var yyyy = monday.getFullYear();
         var mm = String(monday.getMonth() + 1).padStart(2, '0');
@@ -2912,9 +3149,7 @@
         if (!canvas) return;
 
         var treeColors = getTreeColors();
-
-        // Step 1: Collect unique week-start dates and cultivar totals
-        var weeklyDataByCultivar = {}; // { cultivarName: { 'YYYY-MM-DD': totalYield } }
+        var weeklyDataByCultivar = {};
         var weekSet = new Set();
         var cultivarsWithHarvest = new Set();
 
@@ -2935,7 +3170,6 @@
 
         var sortedWeeks = Array.from(weekSet).sort();
 
-        // Step 2: Build Chart.js Datasets
         var datasets = [];
         cultivarsWithHarvest.forEach(cult => {
             var dataPoints = sortedWeeks.map(wk => ({
@@ -2973,23 +3207,15 @@
                     intersect: false
                 },
                 plugins: {
-                    title: {
-                        display: false
-                    },
+                    title: { display: false },
                     legend: {
                         position: 'top',
-                        labels: {
-                            boxWidth: 12,
-                            font: { size: 10, weight: 'bold' }
-                        }
+                        labels: { boxWidth: 12, font: { size: 10, weight: 'bold' } }
                     },
                     tooltip: {
                         callbacks: {
                             title: function(context) {
-                                if (context.length > 0) {
-                                    return 'Week of ' + context[0].label;
-                                }
-                                return '';
+                                return context.length > 0 ? 'Week of ' + context[0].label : '';
                             },
                             label: function(context) {
                                 return ` ${context.dataset.label}: ${context.raw.y} apples`;
@@ -3000,34 +3226,18 @@
                 scales: {
                     x: {
                         type: 'time',
-                        time: {
-                            unit: 'week',
-                            displayFormats: { week: 'MMM d' }
-                        },
-                        title: {
-                            display: true,
-                            text: 'Harvest Week',
-                            font: { size: 11, weight: 'bold' },
-                            color: '#475569'
-                        }
+                        time: { unit: 'week', displayFormats: { week: 'MMM d' } },
+                        title: { display: true, text: 'Harvest Week', font: { size: 11, weight: 'bold' }, color: '#475569' }
                     },
                     y: {
                         beginAtZero: true,
-                        title: {
-                            display: true,
-                            text: 'Yield (# Apples)',
-                            font: { size: 11, weight: 'bold' },
-                            color: '#475569'
-                        },
-                        ticks: {
-                            precision: 0
-                        }
+                        title: { display: true, text: 'Yield (# Apples)', font: { size: 11, weight: 'bold' }, color: '#475569' },
+                        ticks: { precision: 0 }
                     }
                 }
             }
         });
 
-        // Initialize drag-handle vertical resizing
         makeHarvestChartResizable('weeklyHarvestPlotWrapper', 'weeklyHarvestPlotWrapper_handle');
     }
 
@@ -3118,11 +3328,8 @@
 
         state.logsData.forEach((log, index) => {
             var tags = log.tags || ["All Cultivars"];
-            
-            // Filter 1: Cultivar tag dropdown filter
             if (selectedCultivar !== 'all' && !tags.includes("All Cultivars") && !tags.includes(selectedCultivar)) return;
 
-            // Filter 2: Free-text keyword search filter
             if (searchKeyword) {
                 var searchableText = [
                     log.date || '',
@@ -3142,11 +3349,9 @@
             card.className = 'card';
             var tagBadgesHTML = tags.map(t => `<span class="badge badge-tag">${t}</span>`).join(' ');
 
-            // Multi-photo rendering logic (Deduplicated)
             var photosHTML = '';
             var photoItems = [];
 
-            // 1. Render staged items
             if (log.stagedPhotos && log.stagedPhotos.length > 0) {
                 log.stagedPhotos.forEach(p => {
                     photoItems.push({
@@ -3157,7 +3362,6 @@
                 });
             }
 
-            // 2. Render synced items from photoPaths (skip if local staged dataUrl is present)
             if (log.photoPaths && log.photoPaths.length > 0) {
                 log.photoPaths.forEach(path => {
                     var matchesStaged = photoItems.some(item => item.filename && path.includes(item.filename));
@@ -3645,7 +3849,6 @@
         }
     }
 
-    // Photo file selection change listener (Stage photos locally)
     document.addEventListener('DOMContentLoaded', function() {
         var photoInput = document.getElementById('newLogPhotos');
         if (photoInput) {
@@ -3680,7 +3883,11 @@
     });
 
     window.onload = function() {
-        fetchRepoData();
+        if (currentUserPin) {
+            unlockAndShowDashboard();
+        } else {
+            showSplashScreen();
+        }
     };
 </script>
 </body>

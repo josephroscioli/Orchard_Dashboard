@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-14 19:40",
+  "lastUpdated": "2026-12-14 19:42",
   "lastUpdatedBy": "Rob",
   "inventoryData": [
     {
@@ -1419,21 +1419,6 @@
     }
   ],
   "logsData": [
-    {
-      "date": "2026-12-14",
-      "title": "Field Observation",
-      "type": "Growth & Orchard Status",
-      "tags": [
-        "All Cultivars"
-      ],
-      "age": "all",
-      "body": "test",
-      "photoPath": "photos/1797295242229_694_nebulizer_plug_rev3c_1.png",
-      "photoPaths": [
-        "photos/1797295242229_694_nebulizer_plug_rev3c_1.png"
-      ],
-      "loggedBy": "Rob"
-    },
     {
       "date": "2026-12-01",
       "title": "Field Observation",
